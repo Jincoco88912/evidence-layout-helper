@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>證據排版助手 - 對話截圖轉PDF</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f9fafb;
+            --bg-tertiary: #f3f4f6;
+            --border-color: #e5e7eb;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --text-tertiary: #9ca3af;
+            --accent: #1a7f64;
+            --accent-light: #ecfdf5;
+            --accent-hover: #15674f;
+            --danger: #ef4444;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-secondary);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--accent);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 8px;
+        }
+
+        .card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upload-section {
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 48px 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--bg-secondary);
+        }
+
+        .upload-section:hover {
+            border-color: var(--accent);
+            background: var(--accent-light);
+        }
+
+        .upload-section.dragover {
+            border-color: var(--accent);
+            background: var(--accent-light);
+        }
+
+        .upload-icon {
+            width: 56px;
+            height: 56px;
+            background: var(--bg-tertiary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 1.5rem;
+        }
+
+        .upload-text {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .upload-hint {
+            color: var(--text-tertiary);
+            font-size: 0.875rem;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-item label {
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .control-item input[type="number"],
+        .control-item select {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 0.9375rem;
+            transition: border-color 0.2s;
+        }
+
+        .control-item input:focus,
+        .control-item select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .control-item input[type="color"] {
+            width: 100%;
+            height: 42px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            font-size: 0.9375rem;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .btn-danger {
+            background: transparent;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: #fef2f2;
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.8125rem;
+        }
+
+        .images-section {
+            display: none;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .section-count {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .hint-box {
+            background: var(--accent-light);
+            border-radius: var(--radius-sm);
+            padding: 10px 16px;
+            font-size: 0.8125rem;
+            color: var(--accent);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .image-item {
+            position: relative;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            aspect-ratio: 1;
+            cursor: grab;
+            transition: all 0.15s ease;
+        }
+
+        .image-item:hover {
+            border-color: var(--accent);
+            box-shadow: var(--shadow-md);
+        }
+
+        .image-item.dragging {
+            opacity: 0.4;
+        }
+
+        .image-item.drag-over {
+            border: 2px solid var(--accent);
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-number {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            min-width: 26px;
+            height: 26px;
+            padding: 0 8px;
+            background: var(--accent);
+            color: #fff;
+            border-radius: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .image-remove {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 24px;
+            height: 24px;
+            background: rgba(0,0,0,0.6);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+
+        .image-item:hover .image-remove {
+            opacity: 1;
+        }
+
+        .preview-section {
+            margin-top: 24px;
+        }
+
+        .preview-title {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+        }
+
+        .preview-pages {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .preview-page {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .preview-page-header {
+            text-align: center;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.8125rem;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .preview-page-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .preview-cell {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-cell-number {
+            background: var(--accent);
+            color: #fff;
+            text-align: center;
+            padding: 4px 0;
+            font-weight: 600;
+            font-size: 0.6875rem;
+            flex-shrink: 0;
+        }
+
+        .preview-cell-inner {
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            min-height: 100px;
+            aspect-ratio: 0.8;
+        }
+
+        .preview-cell img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .preview-cell-empty {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-tertiary);
+            font-size: 0.75rem;
+            min-height: 80px;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+            margin-top: 24px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 32px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        .loading-text {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .layout-demo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            padding: 16px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-md);
+            margin-top: 16px;
+        }
+
+        .layout-grid-demo {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            width: 100px;
+        }
+
+        .layout-cell-demo {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .layout-cell-num {
+            background: var(--accent);
+            color: #fff;
+            font-size: 0.625rem;
+            font-weight: 600;
+            text-align: center;
+            padding: 2px 0;
+        }
+
+        .layout-cell-img {
+            height: 30px;
+            background: var(--bg-tertiary);
+        }
+
+        .layout-desc {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            max-width: 200px;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 24px 16px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .controls-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .images-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .layout-demo {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">📋</div>
+                <h1>證據排版助手</h1>
+            </div>
+            <p class="subtitle">將對話截圖自動排版成標準格式 PDF，方便法律文件使用</p>
+        </header>
+
+        <div class="card">
+            <div class="card-title">
+                <span>📤</span> 上傳圖片
+            </div>
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-icon">🖼️</div>
+                <div class="upload-text">點擊選擇或拖放圖片</div>
+                <div class="upload-hint">支援 JPG、PNG、WebP，可多選</div>
+                <input type="file" id="fileInput" accept="image/*" multiple>
+            </div>
+            <div class="layout-demo">
+                <div class="layout-grid-demo">
+                    <div class="layout-cell-demo"><div class="layout-cell-num">1</div><div class="layout-cell-img"></div></div>
+                    <div class="layout-cell-demo"><div class="layout-cell-num">2</div><div class="layout-cell-img"></div></div>
+                    <div class="layout-cell-demo"><div class="layout-cell-num">3</div><div class="layout-cell-img"></div></div>
+                    <div class="layout-cell-demo"><div class="layout-cell-num">4</div><div class="layout-cell-img"></div></div>
+                </div>
+                <div class="layout-desc">
+                    每頁排列 4 張圖片<br>
+                    編號顯示在圖片上方，不遮擋內容
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>⚙️</span> 設定
+            </div>
+            <div class="controls-grid">
+                <div class="control-item">
+                    <label>起始編號</label>
+                    <input type="number" id="startNumber" value="1" min="1">
+                </div>
+                <div class="control-item">
+                    <label>標籤顏色</label>
+                    <input type="color" id="labelColor" value="#1a7f64">
+                </div>
+                <div class="control-item">
+                    <label>文字顏色</label>
+                    <input type="color" id="textColor" value="#ffffff">
+                </div>
+                <div class="control-item">
+                    <label>標籤高度</label>
+                    <select id="labelHeight">
+                        <option value="30">小 (30px)</option>
+                        <option value="40" selected>中 (40px)</option>
+                        <option value="50">大 (50px)</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>輸出品質</label>
+                    <select id="outputQuality">
+                        <option value="standard">標準 (快速)</option>
+                        <option value="high" selected>高清 (推薦)</option>
+                        <option value="ultra">超高清 (最清晰)</option>
+                        <option value="max">原圖畫質 (檔案最大)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="card images-section" id="imagesSection">
+            <div class="section-header">
+                <div>
+                    <span class="section-title">已選擇圖片</span>
+                    <span class="section-count" id="imagesCount"></span>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-outline btn-sm" id="addMoreBtn">+ 添加</button>
+                    <button class="btn btn-danger btn-sm" id="clearAllBtn">清除全部</button>
+                </div>
+            </div>
+            
+            <div class="hint-box">
+                <span>💡</span>
+                <span>拖動圖片可調整順序</span>
+            </div>
+
+            <div class="images-grid" id="imagesGrid"></div>
+
+            <div class="preview-section" id="previewSection">
+                <div class="preview-title">📄 PDF 預覽（共 <span id="pageCount">0</span> 頁）</div>
+                <div class="preview-pages" id="previewPages"></div>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p class="loading-text" id="loadingText">正在生成高清 PDF...</p>
+            </div>
+
+            <div class="action-bar">
+                <button class="btn" id="downloadBtn">
+                    <span>📥</span> 下載 PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let images = [];
+        let draggedItem = null;
+
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+        const imagesSection = document.getElementById('imagesSection');
+        const imagesGrid = document.getElementById('imagesGrid');
+        const previewSection = document.getElementById('previewSection');
+        const previewPages = document.getElementById('previewPages');
+        const loading = document.getElementById('loading');
+
+        uploadSection.addEventListener('click', () => fileInput.click());
+        document.getElementById('addMoreBtn').addEventListener('click', () => fileInput.click());
+        
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+            fileInput.value = '';
+        });
+
+        async function handleFiles(files) {
+            const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+            
+            for (const file of imageFiles) {
+                const dataUrl = await readFileAsDataURL(file);
+                images.push({
+                    id: Date.now() + Math.random(),
+                    name: file.name,
+                    dataUrl: dataUrl
+                });
+            }
+
+            updateDisplay();
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updateDisplay() {
+            if (images.length === 0) {
+                imagesSection.style.display = 'none';
+                return;
+            }
+
+            imagesSection.style.display = 'block';
+            document.getElementById('imagesCount').textContent = `(${images.length} 張)`;
+
+            imagesGrid.innerHTML = '';
+            const startNum = parseInt(document.getElementById('startNumber').value) || 1;
+            const labelColor = document.getElementById('labelColor').value;
+            const textColor = document.getElementById('textColor').value;
+
+            images.forEach((img, index) => {
+                const item = document.createElement('div');
+                item.className = 'image-item';
+                item.draggable = true;
+                item.dataset.index = index;
+
+                item.innerHTML = `
+                    <img src="${img.dataUrl}" alt="${img.name}">
+                    <div class="image-number" style="background: ${labelColor}; color: ${textColor};">${startNum + index}</div>
+                    <button class="image-remove" onclick="removeImage(${index})">×</button>
+                `;
+
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+                item.addEventListener('dragover', handleDragOver);
+                item.addEventListener('drop', handleDrop);
+                item.addEventListener('dragleave', handleDragLeave);
+
+                imagesGrid.appendChild(item);
+            });
+
+            updatePreview();
+        }
+
+        function handleDragStart(e) {
+            draggedItem = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd() {
+            this.classList.remove('dragging');
+            document.querySelectorAll('.image-item').forEach(item => {
+                item.classList.remove('drag-over');
+            });
+            draggedItem = null;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            if (this !== draggedItem) {
+                this.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave() {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            this.classList.remove('drag-over');
+            
+            if (draggedItem && this !== draggedItem) {
+                const fromIndex = parseInt(draggedItem.dataset.index);
+                const toIndex = parseInt(this.dataset.index);
+                
+                const temp = images[fromIndex];
+                images.splice(fromIndex, 1);
+                images.splice(toIndex, 0, temp);
+                
+                updateDisplay();
+            }
+        }
+
+        function removeImage(index) {
+            images.splice(index, 1);
+            updateDisplay();
+        }
+
+        function updatePreview() {
+            const startNum = parseInt(document.getElementById('startNumber').value) || 1;
+            const labelColor = document.getElementById('labelColor').value;
+            const textColor = document.getElementById('textColor').value;
+            const pageCount = Math.ceil(images.length / 4);
+            
+            document.getElementById('pageCount').textContent = pageCount;
+            previewPages.innerHTML = '';
+            previewSection.style.display = images.length > 0 ? 'block' : 'none';
+
+            for (let p = 0; p < pageCount; p++) {
+                const page = document.createElement('div');
+                page.className = 'preview-page';
+
+                let html = `<div class="preview-page-header">第 ${p + 1} 頁</div><div class="preview-page-grid">`;
+                
+                for (let i = 0; i < 4; i++) {
+                    const imgIndex = p * 4 + i;
+                    const num = startNum + imgIndex;
+                    
+                    if (imgIndex < images.length) {
+                        html += `
+                            <div class="preview-cell">
+                                <div class="preview-cell-number" style="background: ${labelColor}; color: ${textColor};">第 ${num} 張</div>
+                                <div class="preview-cell-inner">
+                                    <img src="${images[imgIndex].dataUrl}">
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        html += `
+                            <div class="preview-cell">
+                                <div class="preview-cell-number" style="background: #d1d5db; color: #fff;">-</div>
+                                <div class="preview-cell-empty">空</div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                html += '</div>';
+                page.innerHTML = html;
+                previewPages.appendChild(page);
+            }
+        }
+
+        ['labelColor', 'textColor', 'startNumber', 'labelHeight'].forEach(id => {
+            document.getElementById(id).addEventListener('change', updateDisplay);
+            document.getElementById(id).addEventListener('input', updateDisplay);
+        });
+
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            if (confirm('確定要清除所有圖片嗎？')) {
+                images = [];
+                updateDisplay();
+            }
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', async () => {
+            if (images.length === 0) {
+                alert('請先上傳圖片！');
+                return;
+            }
+
+            loading.classList.add('active');
+            const loadingText = document.getElementById('loadingText');
+            const qualityNames = {
+                standard: '標準',
+                high: '高清',
+                ultra: '超高清',
+                max: '原圖畫質'
+            };
+            loadingText.textContent = `正在生成 ${qualityNames[document.getElementById('outputQuality').value]} PDF...`;
+
+            try {
+                const { jsPDF } = window.jspdf;
+                
+                const startNum = parseInt(document.getElementById('startNumber').value) || 1;
+                const labelHeight = parseInt(document.getElementById('labelHeight').value) || 40;
+                const labelColor = document.getElementById('labelColor').value;
+                const textColor = document.getElementById('textColor').value;
+                const outputQuality = document.getElementById('outputQuality').value;
+
+                // Quality settings
+                const qualitySettings = {
+                    standard: { dpi: 150, jpegQuality: 0.85, format: 'JPEG' },
+                    high: { dpi: 250, jpegQuality: 0.92, format: 'JPEG' },
+                    ultra: { dpi: 350, jpegQuality: 0.96, format: 'JPEG' },
+                    max: { dpi: 400, jpegQuality: 0.98, format: 'PNG' }
+                };
+                
+                const quality = qualitySettings[outputQuality];
+                const dpi = quality.dpi;
+                
+                const pageWidth = Math.round(8.27 * dpi);
+                const pageHeight = Math.round(11.69 * dpi);
+                const margin = Math.round(0.4 * dpi);  // 80
+                const gap = Math.round(0.15 * dpi);     // 30
+                const labelH = Math.round(labelHeight * dpi / 96);
+
+                const cellWidth = Math.floor((pageWidth - margin * 2 - gap) / 2);
+                const cellHeight = Math.floor((pageHeight - margin * 2 - gap) / 2);
+                const imageHeight = cellHeight - labelH;
+
+                const positions = [
+                    { x: margin, y: margin },
+                    { x: margin + cellWidth + gap, y: margin },
+                    { x: margin, y: margin + cellHeight + gap },
+                    { x: margin + cellWidth + gap, y: margin + cellHeight + gap }
+                ];
+
+                const pageCount = Math.ceil(images.length / 4);
+                let pdf = null;
+
+                for (let p = 0; p < pageCount; p++) {
+                    loadingText.textContent = `正在處理第 ${p + 1} / ${pageCount} 頁...`;
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = pageWidth;
+                    canvas.height = pageHeight;
+                    const ctx = canvas.getContext('2d');
+
+                    // White background
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, pageWidth, pageHeight);
+
+                    for (let i = 0; i < 4; i++) {
+                        const imgIndex = p * 4 + i;
+                        if (imgIndex >= images.length) break;
+
+                        const pos = positions[i];
+                        const img = await loadImage(images[imgIndex].dataUrl);
+
+                        // Image area (full cell minus label)
+                        const imgAreaY = pos.y + labelH + 4; // 4px gap
+                        const imgAreaH = cellHeight - labelH - 4;
+                        
+                        // Calculate image dimensions preserving aspect ratio
+                        const imgRatio = img.width / img.height;
+                        const areaRatio = cellWidth / imgAreaH;
+                        
+                        let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
+                        
+                        if (imgRatio > areaRatio) {
+                            // Image is wider - fit to width
+                            drawWidth = cellWidth;
+                            drawHeight = cellWidth / imgRatio;
+                            offsetY = (imgAreaH - drawHeight) / 2;
+                        } else {
+                            // Image is taller - fit to height
+                            drawHeight = imgAreaH;
+                            drawWidth = imgAreaH * imgRatio;
+                            offsetX = (cellWidth - drawWidth) / 2;
+                        }
+
+                        // Draw light background for image area
+                        ctx.fillStyle = '#f8f9fa';
+                        ctx.fillRect(pos.x, imgAreaY, cellWidth, imgAreaH);
+
+                        // Draw image at highest quality
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        
+                        // For max quality, use multiple passes for better downscaling
+                        if (outputQuality === 'max' || outputQuality === 'ultra') {
+                            drawImageHighQuality(ctx, img, pos.x + offsetX, imgAreaY + offsetY, drawWidth, drawHeight);
+                        } else {
+                            ctx.drawImage(img, pos.x + offsetX, imgAreaY + offsetY, drawWidth, drawHeight);
+                        }
+
+                        // Draw border around image area
+                        ctx.strokeStyle = '#e5e7eb';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(pos.x, imgAreaY, cellWidth, imgAreaH);
+
+                        // Draw label bar at top (AFTER image, completely separate)
+                        ctx.fillStyle = labelColor;
+                        ctx.fillRect(pos.x, pos.y, cellWidth, labelH);
+
+                        // Draw number text
+                        const num = startNum + imgIndex;
+                        ctx.font = `bold ${Math.round(labelH * 0.6)}px Inter, Arial, sans-serif`;
+                        ctx.fillStyle = textColor;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(String(num), pos.x + cellWidth / 2, pos.y + labelH / 2);
+                    }
+
+                    const imgFormat = quality.format === 'PNG' ? 'image/png' : 'image/jpeg';
+                    const imgData = canvas.toDataURL(imgFormat, quality.jpegQuality);
+                    
+                    if (p === 0) {
+                        pdf = new jsPDF({
+                            orientation: 'portrait',
+                            unit: 'px',
+                            format: [pageWidth, pageHeight],
+                            compress: true
+                        });
+                    } else {
+                        pdf.addPage([pageWidth, pageHeight], 'portrait');
+                    }
+
+                    pdf.addImage(imgData, quality.format, 0, 0, pageWidth, pageHeight, undefined, quality.format === 'PNG' ? undefined : 'FAST');
+                }
+
+                const timestamp = new Date().toISOString().slice(0, 10);
+                pdf.save(`證據截圖_${timestamp}.pdf`);
+
+                loadingText.textContent = '完成！';
+                setTimeout(() => {
+                    loading.classList.remove('active');
+                }, 800);
+
+            } catch (error) {
+                console.error('Error:', error);
+                loadingText.textContent = '生成失敗，請重試';
+                setTimeout(() => {
+                    loading.classList.remove('active');
+                }, 2000);
+            }
+        });
+
+        // High quality image scaling using step-down method
+        function drawImageHighQuality(ctx, img, x, y, targetWidth, targetHeight) {
+            // If scaling down significantly, use step-down for better quality
+            const scaleX = targetWidth / img.width;
+            const scaleY = targetHeight / img.height;
+            const scale = Math.min(scaleX, scaleY);
+            
+            if (scale < 0.5) {
+                // Create intermediate canvas for step-down scaling
+                let currentWidth = img.width;
+                let currentHeight = img.height;
+                let currentSource = img;
+                
+                // Step down by 50% each time until close to target
+                while (currentWidth * 0.5 > targetWidth && currentHeight * 0.5 > targetHeight) {
+                    const stepCanvas = document.createElement('canvas');
+                    stepCanvas.width = Math.round(currentWidth * 0.5);
+                    stepCanvas.height = Math.round(currentHeight * 0.5);
+                    const stepCtx = stepCanvas.getContext('2d');
+                    stepCtx.imageSmoothingEnabled = true;
+                    stepCtx.imageSmoothingQuality = 'high';
+                    stepCtx.drawImage(currentSource, 0, 0, stepCanvas.width, stepCanvas.height);
+                    
+                    currentSource = stepCanvas;
+                    currentWidth = stepCanvas.width;
+                    currentHeight = stepCanvas.height;
+                }
+                
+                // Final draw
+                ctx.drawImage(currentSource, x, y, targetWidth, targetHeight);
+            } else {
+                ctx.drawImage(img, x, y, targetWidth, targetHeight);
+            }
+        }
+
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+    </script>
+</body>
+</html>
