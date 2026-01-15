@@ -22,7 +22,7 @@
 docker compose up -d
 ```
 
-啟動後開啟瀏覽器訪問：http://localhost:8080
+啟動後開啟瀏覽器訪問：http://localhost:7885
 
 ### 方式二：直接開啟
 
